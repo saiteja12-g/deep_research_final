@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Research Paper Assistant · Sai Teja Gilukara</title><meta name="description" content="Point it at a topic. It crawls arXiv citations, builds a graph and vector knowledge base, and a crew of LLM agents writes a cited review paper."><style>
+:root{--bg:#0b1020;--panel:#141b33;--line:#2a3560;--text:#e8ecf4;--mut:#8b95b5;--acc:#7aa2ff;--acc2:#c792ea}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+a{color:var(--acc)}.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+.bgfx{position:fixed;inset:0;z-index:-1;overflow:hidden}.blob{position:absolute;width:520px;height:520px;border-radius:50%;filter:blur(90px);opacity:.35;animation:float 18s ease-in-out infinite}
+.b1{background:var(--acc);top:-160px;left:-120px}.b2{background:var(--acc2);bottom:-200px;right:-140px;animation-delay:-9s}
+@keyframes float{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(60px,40px) scale(1.12)}}
+header{padding:56px 0 18px}.back{font-size:14px;color:var(--mut);text-decoration:none}.back:hover{color:var(--text)}
+.cat{display:inline-block;margin-top:20px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);opacity:0;animation:rise .7s .1s forwards}
+h1{font-size:clamp(30px,5vw,50px);line-height:1.1;margin:10px 0 14px;background:linear-gradient(90deg,var(--text),var(--acc) 60%,var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;animation:rise .8s .25s forwards}
+#tag{font-size:clamp(16px,2.2vw,20px);color:#c9d0e6;min-height:3.2em;max-width:760px}#tag::after{content:'▍';color:var(--acc);animation:blink 1s steps(1) infinite}#tag.done::after{content:''}
+@keyframes blink{50%{opacity:0}}@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;opacity:0;animation:rise .7s .6s forwards}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);font:600 14px inherit;font-family:inherit;text-decoration:none;cursor:pointer;transition:.2s}
+.btn:hover{border-color:var(--acc);transform:translateY(-1px)}.btn.primary{background:var(--acc);color:#0b1020;border-color:var(--acc)}
+section{padding:30px 0}h2{font-size:22px;margin:0 0 14px}.sub{color:var(--mut);margin:-8px 0 16px;font-size:14px}
+.stage{background:linear-gradient(180deg,#0f1630,#0b1020);border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#scene{width:100%;display:block;border-radius:12px}
+.ctrls{display:flex;gap:10px;justify-content:flex-end;margin-top:10px}
+#pipe{display:flex;align-items:center;gap:0;overflow-x:auto;padding:8px 2px 14px;scrollbar-width:thin}
+.node{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:6px;width:112px;background:none;border:0;color:var(--mut);cursor:pointer;font-family:inherit;padding:0}
+.num{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);background:var(--panel);font-weight:700;transition:.35s}
+.nt{font-size:12.5px;line-height:1.25;text-align:center;transition:.35s}
+.node.done .num{border-color:var(--acc);color:var(--acc)}.node.active .num{background:var(--acc);border-color:var(--acc);color:#0b1020;transform:scale(1.15);box-shadow:0 0 0 8px color-mix(in srgb,var(--acc) 22%,transparent),0 0 30px var(--acc)}
+.node.active .nt{color:var(--text);font-weight:600}
+.link{flex:1 0 26px;height:3px;background:var(--line);position:relative;margin-bottom:28px;border-radius:2px;overflow:hidden}
+.link.lit{background:color-mix(in srgb,var(--acc) 55%,var(--line))}.pk{position:absolute;top:-3px;left:-20%;width:20%;height:9px;border-radius:5px;background:linear-gradient(90deg,transparent,var(--acc2),#fff);opacity:0}
+.link.flow .pk{animation:pk .9s ease-out}@keyframes pk{0%{left:-20%;opacity:1}100%{left:100%;opacity:1}}
+.progress{height:3px;background:var(--line);border-radius:2px;overflow:hidden;margin-bottom:14px}#bar{height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .6s}
+#detail{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:14px;padding:16px 20px;min-height:118px}
+#detail.in{animation:rise .5s}#detail h3{margin:2px 0 6px;font-size:19px}#detail p{margin:0;color:#c9d0e6}.kicker{font-size:12px;color:var(--acc);letter-spacing:.08em;text-transform:uppercase}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}.stat b{font-size:30px;display:block;color:var(--acc)}.stat span{color:var(--mut);font-size:13.5px}
+.chips{display:flex;flex-wrap:wrap;gap:9px}.chip{padding:6px 13px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:13.5px;transition:.25s}
+.chip:hover{border-color:var(--acc);color:var(--acc);transform:translateY(-2px)}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}.reveal.show{opacity:1;transform:none}
+.reveal.show .chip{animation:rise .5s both}
+pre{background:#080c1a;border:1px solid var(--line);border-radius:14px;padding:16px;overflow:auto;font:13.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:#cfe3ff}
+footer{padding:40px 0 60px;color:var(--mut);font-size:13px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.cat,h1,.btns,.reveal{opacity:1;transform:none}}
+</style></head>
+<body><div class="bgfx"><div class="blob b1"></div><div class="blob b2"></div></div>
+<div class="wrap">
+<header><a class="back" href="https://github.com/saiteja12-g">← More projects by Sai Teja</a><br><span class="cat">Generative AI · Multi-agent</span><h1>Research Paper Assistant</h1>
+<p id="tag" data-text="Point it at a topic. It crawls arXiv citations, builds a graph and vector knowledge base, and a crew of LLM agents writes a cited review paper."></p>
+<div class="btns"><a class="btn primary" href="https://github.com/saiteja12-g/deep_research_final">View code on GitHub</a><a class="btn" href="#how">How it works ↓</a></div></header>
+<section><div class="stage"><canvas id="scene" role="img" aria-label="Animated walkthrough of Research Paper Assistant"></canvas>
+<div class="ctrls"><button class="btn" id="play" aria-pressed="false">❚❚  Pause</button><button class="btn" id="replay">↺  Replay</button></div></div></section>
+<section id="how"><h2>How it works</h2><p class="sub">Steps play automatically. Tap any step to jump to it.</p>
+<div id="pipe"></div><div class="progress"><div id="bar"></div></div><div id="detail"></div></section>
+<section class="reveal"><h2>At a glance</h2><div class="stats"><div class="stat"><b><span data-count="5600">5,600</span>+</b><span>lines of Python</span></div><div class="stat"><b><span data-count="10">10</span></b><span>modules</span></div><div class="stat"><b><span data-count="3">3</span></b><span>CrewAI agents</span></div><div class="stat"><b><span data-count="2">2</span></b><span>databases: graph + vector</span></div></div></section>
+<section class="reveal"><h2>Stack</h2><div class="chips"><span class="chip" style="animation-delay:0ms">Python</span><span class="chip" style="animation-delay:60ms">CrewAI</span><span class="chip" style="animation-delay:120ms">LangChain</span><span class="chip" style="animation-delay:180ms">OpenAI GPT-4</span><span class="chip" style="animation-delay:240ms">ChromaDB</span><span class="chip" style="animation-delay:300ms">Neo4j</span><span class="chip" style="animation-delay:360ms">sentence-transformers</span><span class="chip" style="animation-delay:420ms">PyMuPDF</span><span class="chip" style="animation-delay:480ms">Streamlit</span><span class="chip" style="animation-delay:540ms">Docker</span></div></section>
+<section class="reveal"><h2>Run it</h2><pre>pip install -r requirements.txt
+docker run -p 7474:7474 -p 7687:7687 -e NEO4J_AUTH=neo4j/&lt;password&gt; neo4j:latest
+python workflow.py --query &quot;Single image to 3D&quot; --full-workflow
+# or the UI:
+streamlit run frontend.py</pre></section>
+<footer>Built by Sai Teja Gilukara, ML Engineer · <a href="https://github.com/saiteja12-g">github.com/saiteja12-g</a></footer>
+</div>
+<script>const ACCENT="#7aa2ff",ACCENT2="#c792ea";const STEPS=[{"t": "Search arXiv", "d": "Start from arXiv search results for your query."}, {"t": "Walk citations", "d": "Breadth-first traversal of the citation network, keeping papers above a similarity threshold."}, {"t": "Parse PDFs", "d": "PyMuPDF and unstructured pull out text, tables, figures and references; an LLM turns chunks into structured metadata."}, {"t": "Build knowledge base", "d": "Text and figure embeddings go into ChromaDB; papers, authors and citation links go into Neo4j."}, {"t": "Hybrid retrieval", "d": "Semantic search plus graph queries surface themes, methods, strengths and limitations across papers."}, {"t": "Agents write the review", "d": "CrewAI Research Specialist, Scientific Writer and Publication Editor outline, write and validate a cited review."}];</script>
+<script>const SCENE={still:13,draw(ctx,T){
+  const C=H.C,t=T%17,{seg,ease,pop,lerp}=H;
+  // graph data
+  const seed={x:70,y:210};
+  const d1=[70,140,210,280,350].map(y=>({x:200,y}));
+  const d2=[];d1.forEach((p,i)=>{[-22,22].forEach((o,k)=>d2.push({x:330,y:p.y+o,par:i,rej:(i===1&&k===1)||(i===3&&k===0)||(i===4&&k===1)}));});
+  const fadeGraph=1-seg(t,10.2,11);
+  if(fadeGraph>0){
+    ctx.globalAlpha=fadeGraph;
+    H.text(ctx,'arXiv citation graph (BFS)',200,24,15,C.mut);
+    // edges seed->d1
+    d1.forEach((p,i)=>{const a=.6+i*.45,pr=ease(seg(t,a,a+.5));if(pr>0){H.line(ctx,seed.x,seed.y,p.x,p.y,C.line,2,pr);}
+      const s=pop(seg(t,a+.4,a+.8));if(s>0){H.dot(ctx,p.x,p.y,9*s,C.acc);}});
+    d2.forEach((p,i)=>{const a=3.4+i*.28,par=d1[p.par],pr=ease(seg(t,a,a+.4));
+      const rejFade=p.rej?1-seg(t,7,7.8):1;ctx.globalAlpha=fadeGraph*rejFade;
+      if(pr>0)H.line(ctx,par.x,par.y,p.x,p.y,p.rej?'#3a3f55':C.line,1.5,pr);
+      const s=pop(seg(t,a+.3,a+.7));if(s>0)H.dot(ctx,p.x,p.y,7*s,p.rej?'#59607a':C.acc2);
+      ctx.globalAlpha=fadeGraph;});
+    const sp=pop(seg(t,0,.6));H.glow(ctx,seed.x,seed.y,34*sp,C.acc,.5);H.dot(ctx,seed.x,seed.y,12*sp,'#fff');
+    H.text(ctx,'query',seed.x,seed.y+28,13,C.mut);
+    const rj=seg(t,6.6,7)*(1-seg(t,8.4,9));if(rj>0){ctx.globalAlpha=fadeGraph*rj;H.rr(ctx,250,392,170,22,11,'#2a2030');H.text(ctx,'below similarity threshold: dropped',335,403,12,C.warn);}
+    // stores
+    ctx.globalAlpha=fadeGraph;
+    const stores=[{x:470,y:80,n:'ChromaDB',s:'text + figure embeddings'},{x:470,y:270,n:'Neo4j',s:'papers, authors, citations'}];
+    const sa=seg(t,7.6,8.2);
+    stores.forEach((s,k)=>{ctx.globalAlpha=fadeGraph*sa;H.rr(ctx,s.x,s.y,150,72,12,C.panel,C.line);H.text(ctx,s.n,s.x+75,s.y+26,16,C.text,'center',600);H.text(ctx,s.s,s.x+75,s.y+50,11.5,C.mut);
+      const kept=d2.filter(p=>!p.rej);let cnt=0;
+      kept.forEach((p,i)=>{const a=8.1+i*.18+k*.1,pr=seg(t,a,a+.7);if(pr>0&&pr<1){const x=lerp(p.x,s.x+10,ease(pr)),y=lerp(p.y,s.y+36,ease(pr));H.glow(ctx,x,y,10,k?C.acc2:C.acc,.9);}if(pr>=1)cnt++;});
+      if(sa>0){H.rr(ctx,s.x+120,s.y-10,40,22,11,k?C.acc2:C.acc);H.text(ctx,String(cnt),s.x+140,s.y+1,12,'#0b1020','center',700);}
+    });
+    ctx.globalAlpha=1;
+  }
+  // agents stage
+  const ag=seg(t,10.6,11.4)*(1-seg(t,16.3,17));
+  if(ag>0){ctx.globalAlpha=ag;
+    H.text(ctx,'CrewAI review crew',320,40,15,C.mut);
+    const A=[{x:110,n:'Research Specialist'},{x:290,n:'Scientific Writer'},{x:470,n:'Publication Editor'}];
+    A.forEach((a,i)=>{const on=seg(t,11.2+i*1.4,11.6+i*1.4);H.glow(ctx,a.x,150,52,i===1?C.acc2:C.acc,.25+on*.5);H.dot(ctx,a.x,150,30,C.panel2);
+      ctx.strokeStyle=i===1?C.acc2:C.acc;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(a.x,150,30,0,Math.PI*2*Math.max(.02,on));ctx.stroke();
+      H.text(ctx,['🔎','✍️','✅'][i],a.x,151,22);H.text(ctx,a.n,a.x,200,13,C.text);});
+    // document traveling
+    const dp=seg(t,11.4,15.6),dx=lerp(80,560,ease(dp));
+    const dy=250;H.rr(ctx,dx-40,dy,80,104,8,'#f4f6fb');
+    const lines=Math.floor(dp*9);for(let i=0;i<lines;i++){H.rr(ctx,dx-30,dy+12+i*10,i%3===2?40:60,4,2,i===0?C.acc:'#b9c1d6');}
+    if(dp>.6){H.text(ctx,'[1] [2] [3]',dx,dy+96,9,'#5b6480');}
+    const fin=seg(t,15.6,16);if(fin>0){H.rr(ctx,420,372,200,30,15,C.ok);H.text(ctx,'Review paper with citations',520,387,13,'#0b1020','center',700);}
+    ctx.globalAlpha=1;}
+}};
+</script>
+<script>(function(){
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();};}
+
+// ---------- shared drawing helpers (exported for scenes) ----------
+const H = window.H = {
+  clamp:(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),
+  lerp:(a,b,t)=>a+(b-a)*t,
+  ease:t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,
+  pop:t=>{t=Math.max(0,Math.min(1,t));const c=1.7;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2);},
+  seg:(t,a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a))),
+  C:{bg:'#0b1020',panel:'#141b33',panel2:'#1b2444',line:'#2a3560',text:'#e8ecf4',mut:'#8b95b5',acc:ACCENT,acc2:ACCENT2,ok:'#3ddc97',bad:'#ff6b6b',warn:'#ffc857'},
+  rr(ctx,x,y,w,h,r,fill,stroke,lw=1.5){ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke();}},
+  text(ctx,t,x,y,size=15,color=H.C.text,align='center',weight=500){ctx.font=`${weight} ${size}px Inter,system-ui,-apple-system,Segoe UI,sans-serif`;ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(t,x,y);},
+  wrap(ctx,t,x,y,maxW,lh,size=14,color=H.C.text,align='left',weight=400){ctx.font=`${weight} ${size}px Inter,system-ui,-apple-system,Segoe UI,sans-serif`;ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='top';const words=t.split(' ');let line='',yy=y;for(const w of words){const test=line?line+' '+w:w;if(ctx.measureText(test).width>maxW&&line){ctx.fillText(line,x,yy);line=w;yy+=lh;}else line=test;}if(line)ctx.fillText(line,x,yy);return yy+lh;},
+  glow(ctx,x,y,r,color,a=1){r=Math.max(0.01,r||0);const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');ctx.globalAlpha=a;ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;},
+  dot(ctx,x,y,r,color){r=Math.max(0,r||0);ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();},
+  line(ctx,x1,y1,x2,y2,color,lw=2,p=1){ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(H.lerp(x1,x2,p),H.lerp(y1,y2,p));ctx.stroke();},
+  typed:(s,p)=>s.slice(0,Math.floor(s.length*Math.max(0,Math.min(1,p))))
+};
+
+// ---------- hero typing ----------
+function typeInto(el,txt,ms){if(RM){el.textContent=txt;return;}let i=0;el.textContent='';const id=setInterval(()=>{el.textContent=txt.slice(0,++i);if(i>=txt.length){clearInterval(id);el.classList.add('done');}},ms);}
+window.addEventListener('DOMContentLoaded',()=>{
+  typeInto($('#tag'),$('#tag').dataset.text,16);
+
+  // ---------- pipeline ----------
+  const pipe=$('#pipe'), detail=$('#detail');
+  STEPS.forEach((s,i)=>{
+    if(i) pipe.insertAdjacentHTML('beforeend','<div class="link"><span class="pk"></span></div>');
+    pipe.insertAdjacentHTML('beforeend',`<button class="node" data-i="${i}"><span class="num">${i+1}</span><span class="nt">${s.t}</span></button>`);
+  });
+  const nodes=$$('.node'), links=$$('.link');
+  let cur=-1, playing=!RM, timer=null;
+  function setStep(i){
+    cur=i;
+    nodes.forEach((n,j)=>{n.classList.toggle('active',j===i);n.classList.toggle('done',j<i);});
+    links.forEach((l,j)=>{l.classList.toggle('lit',j<i);l.classList.remove('flow');if(j===i-1){void l.offsetWidth;l.classList.add('flow');}});
+    detail.classList.remove('in');void detail.offsetWidth;
+    detail.innerHTML=`<div class="kicker">Step ${i+1} of ${STEPS.length}</div><h3>${STEPS[i].t}</h3><p>${STEPS[i].d}</p>`;
+    detail.classList.add('in');
+    $('#bar').style.width=((i+1)/STEPS.length*100)+'%';
+  }
+  function startTimer(){clearInterval(timer);if(playing)timer=setInterval(()=>setStep((cur+1)%STEPS.length),3400);}
+  nodes.forEach(n=>n.addEventListener('click',()=>{setStep(+n.dataset.i);startTimer();}));
+  setStep(0);startTimer();
+
+  // ---------- scene canvas ----------
+  const cv=$('#scene'), ctx=cv.getContext('2d'); const VW=640, VH=420;
+  let scale=1, T=RM?(SCENE.still||8):0, last=performance.now(), visible=true;
+  function resize(){const w=cv.clientWidth, dpr=window.devicePixelRatio||1;scale=w/VW;cv.width=Math.round(w*dpr);cv.height=Math.round(w*VH/VW*dpr);cv.style.height=(w*VH/VW)+'px';ctx.setTransform(dpr*scale,0,0,dpr*scale,0,0);draw(RM?undefined:0);}
+  function draw(dt){ctx.save();ctx.clearRect(0,0,VW,VH);try{SCENE.draw(ctx,T,dt);}catch(e){if(!draw._w){draw._w=1;console.warn('scene frame skipped',e);}}ctx.restore();ctx.globalAlpha=1;}
+  new IntersectionObserver(es=>{visible=es[0].isIntersecting;},{threshold:.05}).observe(cv);
+  function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing&&visible){T+=dt;draw(dt);}requestAnimationFrame(frame);}
+  if(SCENE.init)SCENE.init();
+  window.addEventListener('resize',resize);resize();requestAnimationFrame(frame);
+
+  const pb=$('#play');
+  function setPlay(p){playing=p;pb.textContent=p?'❚❚  Pause':'▶  Play';pb.setAttribute('aria-pressed',!p);startTimer();}
+  pb.addEventListener('click',()=>setPlay(!playing));
+  $('#replay').addEventListener('click',()=>{T=0;if(SCENE.init)SCENE.init();setStep(0);setPlay(true);});
+  setPlay(playing);
+
+  // ---------- reveal on scroll + counters ----------
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('show');
+      e.target.querySelectorAll('[data-count]').forEach(c=>{const end=+c.dataset.count;if(RM){c.textContent=end.toLocaleString();return;}let t0=null;const step=ts=>{t0=t0||ts;const p=Math.min(1,(ts-t0)/1300);c.textContent=Math.round(end*H.ease(p)).toLocaleString();if(p<1)requestAnimationFrame(step);};requestAnimationFrame(step);});
+      io.unobserve(e.target);}}),{threshold:.2});
+  $$('.reveal').forEach(el=>io.observe(el));
+});
+})();
+</script>
+</body></html>
